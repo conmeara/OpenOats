@@ -8,22 +8,22 @@ struct OnboardingView: View {
         (
             "waveform.circle",
             "Welcome to OpenOats",
-            "A real-time meeting copilot that detects your meetings, transcribes conversations, and generates smart talking points — all running locally on your Mac."
+            "A local-first meeting capture tool that records or imports meetings, transcribes them on your Mac, and writes clean Markdown notes."
         ),
         (
             "text.quote",
-            "Live Transcript",
-            "Your conversation is transcribed in real time. \"You\" captures your mic, \"Them\" captures system audio from the other side. Expand the transcript panel to follow along."
+            "Transcribe First",
+            "You can start with transcription only. Ollama, API keys, and AI suggestions are optional add-ons, not setup blockers."
         ),
         (
-            "lightbulb",
-            "AI Suggestions",
-            "As the conversation progresses, OpenOats pulls relevant context from your knowledge base and suggests talking points. The best suggestions surface automatically."
+            "tray.and.arrow.down",
+            "Obsidian Inbox",
+            "Choose your vault inbox and OpenOats will export each meeting as a Markdown file you own."
         ),
         (
-            "rectangle.on.rectangle",
-            "Floating Overlay",
-            "Use the overlay button to pop out a compact floating panel — it stays on top of your meeting app so you can glance at suggestions without switching windows."
+            "terminal",
+            "Optional Local Hooks",
+            "After export, OpenOats can run a local command so Codex, Claude, or your own scripts can summarize and file the note."
         ),
     ]
 

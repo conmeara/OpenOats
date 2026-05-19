@@ -36,10 +36,23 @@ struct SettingsStorage {
         SettingsStorage(
             defaults: defaults,
             secretStore: .keychain,
-            defaultNotesDirectory: FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Documents/OpenOats"),
+            defaultNotesDirectory: Self.defaultMeetingNotesDirectory(),
             runMigrations: true
         )
+    }
+
+    private static func defaultMeetingNotesDirectory() -> URL {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let candidates = [
+            home.appendingPathComponent("Obsidian/Work/00 Inbox", isDirectory: true),
+            home.appendingPathComponent("Documents/Work/00 Inbox", isDirectory: true),
+        ]
+
+        for candidate in candidates where FileManager.default.fileExists(atPath: candidate.path) {
+            return candidate
+        }
+
+        return home.appendingPathComponent("Documents/OpenOats", isDirectory: true)
     }
 }
 

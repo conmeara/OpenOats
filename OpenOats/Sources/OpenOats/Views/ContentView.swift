@@ -303,7 +303,7 @@ struct ContentView: View {
                     }
                     showMiniBar(controller: controller, miniBarManager: miniBarManager)
                     // Start the selected realtime sidebar and show the overlay.
-                    if settings.sidebarMode == .classicSuggestions {
+                    if settings.suggestionPanelEnabled && settings.sidebarMode == .classicSuggestions {
                         coordinator.suggestionEngine?.startPreFetching()
                     }
                     if settings.suggestionPanelEnabled {
@@ -364,10 +364,20 @@ struct ContentView: View {
             overlayManager.updateAlwaysOnTop(settings.suggestionsAlwaysOnTop)
         }
         .onChange(of: settings.sidebarMode) {
-            if settings.sidebarMode == .classicSuggestions {
+            if settings.suggestionPanelEnabled && settings.sidebarMode == .classicSuggestions {
                 coordinator.suggestionEngine?.startPreFetching()
             } else {
                 coordinator.suggestionEngine?.stopPreFetching()
+            }
+            guard liveSessionController?.state.isRunning == true, settings.suggestionPanelEnabled else { return }
+            showSidebarContent()
+        }
+        .onChange(of: settings.suggestionPanelEnabled) {
+            if settings.suggestionPanelEnabled && settings.sidebarMode == .classicSuggestions {
+                coordinator.suggestionEngine?.startPreFetching()
+            } else {
+                coordinator.suggestionEngine?.stopPreFetching()
+                overlayManager.hide()
             }
             guard liveSessionController?.state.isRunning == true, settings.suggestionPanelEnabled else { return }
             showSidebarContent()

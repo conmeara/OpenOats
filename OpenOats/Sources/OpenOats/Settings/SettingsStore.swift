@@ -985,6 +985,39 @@ final class SettingsStore {
         }
     }
 
+    @ObservationIgnored nonisolated(unsafe) private var _postExportHookEnabled: Bool
+    var postExportHookEnabled: Bool {
+        get { access(keyPath: \.postExportHookEnabled); return _postExportHookEnabled }
+        set {
+            withMutation(keyPath: \.postExportHookEnabled) {
+                _postExportHookEnabled = newValue
+                defaults.set(newValue, forKey: "postExportHookEnabled")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _postExportHookCommand: String
+    var postExportHookCommand: String {
+        get { access(keyPath: \.postExportHookCommand); return _postExportHookCommand }
+        set {
+            withMutation(keyPath: \.postExportHookCommand) {
+                _postExportHookCommand = newValue
+                defaults.set(newValue, forKey: "postExportHookCommand")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _postExportHookTimeoutSeconds: Int
+    var postExportHookTimeoutSeconds: Int {
+        get { access(keyPath: \.postExportHookTimeoutSeconds); return _postExportHookTimeoutSeconds }
+        set {
+            withMutation(keyPath: \.postExportHookTimeoutSeconds) {
+                _postExportHookTimeoutSeconds = max(1, newValue)
+                defaults.set(_postExportHookTimeoutSeconds, forKey: "postExportHookTimeoutSeconds")
+            }
+        }
+    }
+
     // MARK: - UI Settings
 
     @ObservationIgnored nonisolated(unsafe) private var _showLiveTranscript: Bool
@@ -1319,7 +1352,7 @@ final class SettingsStore {
         self._realtimeModel = defaults.string(forKey: "realtimeModel") ?? "google/gemini-3.1-flash-lite-preview"
         self._realtimeOllamaModel = defaults.string(forKey: "realtimeOllamaModel") ?? ""
         if defaults.object(forKey: "suggestionPanelEnabled") == nil {
-            self._suggestionPanelEnabled = true
+            self._suggestionPanelEnabled = false
         } else {
             self._suggestionPanelEnabled = defaults.bool(forKey: "suggestionPanelEnabled")
         }
@@ -1434,6 +1467,10 @@ final class SettingsStore {
         self._webhookEnabled = defaults.bool(forKey: "webhookEnabled")
         self._webhookURL = defaults.string(forKey: "webhookURL") ?? ""
         self._webhookSecret = ""
+        self._postExportHookEnabled = defaults.bool(forKey: "postExportHookEnabled")
+        self._postExportHookCommand = defaults.string(forKey: "postExportHookCommand") ?? ""
+        self._postExportHookTimeoutSeconds = defaults.object(forKey: "postExportHookTimeoutSeconds") != nil
+            ? max(1, defaults.integer(forKey: "postExportHookTimeoutSeconds")) : 60
 
         // UI Settings
         if defaults.object(forKey: "showLiveTranscript") == nil {
@@ -1464,8 +1501,11 @@ final class SettingsStore {
             withIntermediateDirectories: true
         )
 
-        // Prevent Spotlight from indexing transcript contents
-        Self.dropMetadataNeverIndex(atPath: notesFolderPath)
+        // Keep the legacy standalone transcript folder private without writing hidden
+        // sentinel files into a user's Obsidian vault inbox.
+        if URL(fileURLWithPath: notesFolderPath).lastPathComponent == "OpenOats" {
+            Self.dropMetadataNeverIndex(atPath: notesFolderPath)
+        }
     }
 
     // MARK: - Computed Properties
@@ -1482,6 +1522,15 @@ final class SettingsStore {
     var kbFolderURL: URL? {
         guard !kbFolderPath.isEmpty else { return nil }
         return URL(fileURLWithPath: kbFolderPath)
+    }
+
+    var postExportHookConfig: PostExportHookConfig? {
+        let config = PostExportHookConfig(
+            isEnabled: postExportHookEnabled,
+            command: postExportHookCommand,
+            timeoutSeconds: postExportHookTimeoutSeconds
+        )
+        return config.shouldRun ? config : nil
     }
 
     var locale: Locale {

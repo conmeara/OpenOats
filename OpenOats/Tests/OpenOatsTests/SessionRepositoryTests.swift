@@ -441,6 +441,55 @@ final class SessionRepositoryTests: XCTestCase {
         await repo.deleteSession(sessionID: sessionID)
     }
 
+    func testSaveNotesRunsPostExportHookAfterMirror() async throws {
+        let exportDir = rootDir.appendingPathComponent("exported_notes_with_hook", isDirectory: true)
+        try FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)
+
+        let hookLog = rootDir.appendingPathComponent("post_export_hook.log")
+        await repo.setNotesFolderPath(exportDir)
+        await repo.setPostExportHook(PostExportHookConfig(
+            isEnabled: true,
+            command: "printf '%s|%s' \"$OPENOATS_SESSION_ID\" \"$OPENOATS_MARKDOWN_PATH\" > \"\(hookLog.path)\"",
+            timeoutSeconds: 5
+        ))
+
+        let sessionID = "test_mirror_hook_session"
+        let startedAt = localDate(year: 2026, month: 5, day: 3)
+        await repo.seedSession(
+            id: sessionID,
+            records: [SessionRecord(speaker: .you, text: "Hello", timestamp: startedAt)],
+            startedAt: startedAt,
+            title: "Hook Meeting"
+        )
+
+        let template = TemplateSnapshot(
+            id: UUID(), name: "Mirror", icon: "star", systemPrompt: "Be helpful"
+        )
+        let notes = GeneratedNotes(
+            template: template,
+            generatedAt: startedAt,
+            markdown: "# Hook Notes\n\nContent here."
+        )
+
+        await repo.saveNotes(sessionID: sessionID, notes: notes)
+
+        var hookOutput: String?
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(100))
+            hookOutput = try? String(contentsOf: hookLog, encoding: .utf8)
+            if hookOutput != nil {
+                break
+            }
+        }
+
+        let output = try XCTUnwrap(hookOutput)
+        XCTAssertTrue(output.hasPrefix("\(sessionID)|"))
+        XCTAssertTrue(output.contains("hook-meeting"))
+        XCTAssertTrue(output.hasSuffix(".md"))
+
+        await repo.deleteSession(sessionID: sessionID)
+    }
+
     func testSaveNotesMirrorsReferencedAssetsIntoPackageDirectory() async throws {
         let exportDir = rootDir.appendingPathComponent("exported_notes_with_assets", isDirectory: true)
         try? FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)

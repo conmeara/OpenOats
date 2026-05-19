@@ -198,6 +198,7 @@ actor SessionRepository {
     /// User-facing notes folder for mirroring (e.g. ~/Documents/OpenOats).
     private var notesFolderPath: URL?
     private var meetingTranscriptDateFolderFormat: MeetingTranscriptDateFolderFormat?
+    private var postExportHookConfig: PostExportHookConfig?
 
     /// Whether `notesFolderPath` is a security-scoped URL that requires
     /// `startAccessingSecurityScopedResource()` before file I/O.
@@ -242,6 +243,10 @@ actor SessionRepository {
         notesFolderPath = url
         notesFolderIsSecurityScoped = securityScoped
         meetingTranscriptDateFolderFormat = dateSubfolderFormat
+    }
+
+    func setPostExportHook(_ config: PostExportHookConfig?) {
+        postExportHookConfig = config
     }
 
     /// Register a callback invoked once per session when a write error occurs.
@@ -1901,6 +1906,8 @@ actor SessionRepository {
         let sessDir = sessionsDirectory
         let isSecurityScoped = notesFolderIsSecurityScoped
         let dateSubfolderFormat = meetingTranscriptDateFolderFormat
+        let postExportHookConfig = postExportHookConfig
+        let onHookFailure = onWriteError
         let meta = loadSessionMetadataFile(sessionID: sessionID)
         Task.detached(priority: .background) {
             SessionRepository.performMirror(
@@ -1910,7 +1917,9 @@ actor SessionRepository {
                 outputDir: outputDir,
                 isSecurityScoped: isSecurityScoped,
                 dateSubfolderFormat: dateSubfolderFormat,
-                sessionsDirectory: sessDir
+                sessionsDirectory: sessDir,
+                postExportHookConfig: postExportHookConfig,
+                onHookFailure: onHookFailure
             )
         }
     }
@@ -1922,7 +1931,9 @@ actor SessionRepository {
         outputDir: URL,
         isSecurityScoped: Bool,
         dateSubfolderFormat: MeetingTranscriptDateFolderFormat?,
-        sessionsDirectory: URL
+        sessionsDirectory: URL,
+        postExportHookConfig: PostExportHookConfig?,
+        onHookFailure: (@Sendable (String) -> Void)?
     ) {
         // Acquire security-scoped access if the URL was resolved from a bookmark
         let didStartAccess = isSecurityScoped && outputDir.startAccessingSecurityScopedResource()
@@ -1973,6 +1984,48 @@ actor SessionRepository {
                 from: dir,
                 into: packageDirectoryURL
             )
+        }
+
+        runPostExportHookIfNeeded(
+            config: postExportHookConfig,
+            sessionID: sessionID,
+            index: index,
+            outputTarget: outputTarget,
+            outputDirectory: mirrorDirectory(outputDir, format: dateSubfolderFormat, startedAt: index.startedAt),
+            onHookFailure: onHookFailure
+        )
+    }
+
+    private nonisolated static func runPostExportHookIfNeeded(
+        config: PostExportHookConfig?,
+        sessionID: String,
+        index: SessionIndex,
+        outputTarget: MarkdownMeetingWriter.OutputTarget,
+        outputDirectory: URL,
+        onHookFailure: (@Sendable (String) -> Void)?
+    ) {
+        guard let config else { return }
+
+        let context = PostExportHookContext(
+            sessionID: sessionID,
+            title: index.title,
+            startedAt: index.startedAt,
+            markdownFileURL: outputTarget.markdownFileURL,
+            packageDirectoryURL: outputTarget.packageDirectoryURL,
+            outputDirectoryURL: outputDirectory
+        )
+        guard let result = PostExportHookRunner.run(config: config, context: context) else { return }
+
+        if result.succeeded {
+            DiagnosticsSupport.record(
+                category: "export-hook",
+                message: "Post-export hook succeeded for \(outputTarget.markdownFileURL.lastPathComponent) in \(String(format: "%.2f", result.duration))s"
+            )
+        } else {
+            let message = "\(result.userFacingFailure) File: \(outputTarget.markdownFileURL.path)"
+            Log.sessionRepository.error("\(message, privacy: .public)")
+            DiagnosticsSupport.record(category: "export-hook", message: message)
+            onHookFailure?(message)
         }
     }
 

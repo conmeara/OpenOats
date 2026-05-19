@@ -2,23 +2,15 @@
 
 [![Auto-Maintainer](https://am.whhite.com/badge/yazinsai/openoats)](https://am.whhite.com)
 
-A meeting note-taker that talks back.
+Local-first meeting transcription for Obsidian.
 
 <p align="center">
-  <a href="https://github.com/yazinsai/OpenOats/releases/latest">
-    <img src="https://img.shields.io/badge/Download_for_Mac-DMG-black?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac" />
+  <a href="https://github.com/conmeara/OpenOats">
+    <img src="https://img.shields.io/badge/Build_for-Mac-black?style=for-the-badge&logo=apple&logoColor=white" alt="Build for Mac" />
   </a>
 </p>
 
-OpenOats sits next to your call, transcribes both sides of the conversation in real time, and searches your own notes to surface things worth saying — right when you need them.
-
----
-
-### Sponsored by Recall.ai — API for desktop recording
-
-If you're looking for a hosted desktop recording API, consider checking out [Recall.ai](https://dub.sh/openoats), an API that records Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.
-
----
+This fork turns OpenOats into a capture tool first: record or import a meeting, transcribe locally, export Markdown into an Obsidian inbox, and optionally hand that Markdown file to a local agent such as Codex or Claude for summaries and filing.
 
 <p align="center">
   <img src="assets/hero.svg" width="720" alt="OpenOats during a call — suggestions drawn from your own notes appear at the top, live transcript below" />
@@ -26,20 +18,20 @@ If you're looking for a hosted desktop recording API, consider checking out [Rec
 
 ## Features
 
-- **Invisible to the other side** — the app window is hidden from screen sharing by default, so no one knows you're using it
-- **Fully offline transcription** — speech recognition runs entirely on your Mac; no audio ever leaves the device
-- **Runs 100% locally** — pair with [Ollama](https://ollama.com/) for LLM suggestions and local embeddings, and nothing touches the network at all
-- **Pick any LLM** — use [OpenRouter](https://openrouter.ai/) for cloud models (GPT-4o, Claude, Gemini) or Ollama for local ones (Llama, Qwen, Mistral)
-- **Live transcript** — see both sides of the conversation as it happens, copy the whole thing with one click
-- **Auto-saved sessions** — every conversation is automatically saved as a plain-text transcript and a structured session log, no manual export needed
-- **Knowledge base search** — point it at a folder of notes and it pulls in what's relevant using [Voyage AI](https://www.voyageai.com/) embeddings, local Ollama embeddings, or any OpenAI-compatible endpoint (llama.cpp, llamaswap, LiteLLM, vLLM, etc.)
+- **Works immediately without Ollama** — transcription is usable before any LLM, API key, or embedding provider is configured.
+- **Local transcription first** — speech recognition runs on your Mac; audio is not sent to an LLM provider.
+- **Obsidian-native exports** — sessions mirror to Markdown with frontmatter and timestamped transcript sections.
+- **Vault inbox workflow** — point the notes folder at `00 Inbox` or any other PARA inbox destination.
+- **Optional local post-export hook** — run a local shell command after Markdown export, with the exported file path passed in environment variables.
+- **AI stays optional** — OpenRouter, Voyage AI, Ollama, Sidecast, and live suggestions remain opt-in systems for later phases.
 
 ## How it works
 
 1. You start a call and hit **Live**
 2. OpenOats transcribes both speakers locally on your Mac
-3. When the conversation hits a moment that matters — a question, a decision point, a claim worth backing up — it searches your notes and surfaces relevant talking points
-4. You sound prepared because you are
+3. The transcript is written to a Markdown meeting note
+4. The note is mirrored into your Obsidian inbox
+5. If enabled, a local command runs against the exported Markdown file so an agent can summarize, file, or link it
 
 ## Recording Consent & Legal Disclaimer
 
@@ -57,22 +49,7 @@ The app will ask you to acknowledge these obligations before your first recordin
 
 ## Download
 
-Install via Homebrew:
-
-```bash
-brew tap yazinsai/openoats https://github.com/yazinsai/OpenOats
-brew install --cask yazinsai/openoats/openoats
-```
-
-To upgrade later:
-
-```bash
-brew upgrade --cask yazinsai/openoats/openoats
-```
-
-Or grab the latest DMG from the [Releases page](https://github.com/yazinsai/OpenOats/releases/latest).
-
-Or build from source:
+This fork is source-first while the product direction changes. Build locally:
 
 ```bash
 ./scripts/build_swift_app.sh
@@ -82,12 +59,9 @@ Or build from source:
 
 1. Open the DMG and drag OpenOats to Applications
 2. Launch the app and grant microphone + system audio recording permissions
-3. Open Settings (`Cmd+,`) and pick your providers:
-   - **Cloud**: add your OpenRouter and Voyage AI API keys
-   - **Local**: select Ollama as your LLM and embedding provider (make sure Ollama is running)
-   - **OpenAI-compatible**: select "OpenAI Compatible" as your embedding provider and point it at any `/v1/embeddings` endpoint
-4. Point it at a folder of `.md` or `.txt` files — that's your knowledge base
-5. Click **Idle** to go live
+3. Open Settings (`Cmd+,`) and set **Obsidian Inbox** to your vault inbox, for example `00 Inbox`
+4. Click **Idle** to go live, or import an existing recording from the Notes Workspace
+5. Optional: enable **Local Export Hook** and point it at Codex, Claude, or a script
 
 The first run downloads the local speech model (~600 MB).
 
@@ -95,24 +69,32 @@ The first run downloads the local speech model (~600 MB).
 
 - Apple Silicon Mac, macOS 15+
 - Xcode 26 / Swift 6.2
-- **For cloud mode**: [OpenRouter](https://openrouter.ai/) API key + [Voyage AI](https://www.voyageai.com/) API key
-- **For local mode**: [Ollama](https://ollama.com/) running locally with your preferred models (e.g. `qwen3:8b` for suggestions, `nomic-embed-text` for embeddings)
-- **For OpenAI-compatible embeddings**: any server implementing `/v1/embeddings` (llama.cpp, llamaswap, LiteLLM, vLLM, etc.)
+- No LLM is required for transcription and Markdown export
+- Optional: Codex, Claude, or another local command for post-export summaries
+- Optional: Ollama or cloud API keys for later AI features
 
-## Knowledge base
+## Local export hook
 
-Point the app at a folder of Markdown or plain text files. That's it. OpenOats chunks, embeds, and caches them locally. When the conversation shifts, it searches your notes and only surfaces what's actually relevant.
+When the hook is enabled, OpenOats runs one local command after a Markdown export succeeds. The command receives:
 
-Works well with meeting prep docs, research notes, pitch decks, competitive analysis, customer briefs — anything you'd want at your fingertips during a call.
+- `OPENOATS_MARKDOWN_PATH`
+- `OPENOATS_SESSION_ID`
+- `OPENOATS_EXPORT_DIR`
+- `OPENOATS_PACKAGE_DIR`
+- `OPENOATS_MEETING_TITLE`
+- `OPENOATS_STARTED_AT`
+- `OPENOATS_HOOK_RUN_ID`
+
+The hook is disabled by default. Failures are logged in diagnostics and surfaced in the app so they can be fixed and rerun.
 
 ## Privacy
 
 - Speech is transcribed locally — audio never leaves your Mac
-- **With Ollama**: everything stays on your machine. Zero network calls.
-- **With cloud providers**: KB chunks are sent to Voyage AI (or your chosen OpenAI-compatible endpoint) for embedding (text only, no audio), and conversation context is sent to OpenRouter for suggestions
+- AI providers are optional and disabled for the default capture-first path
+- Local export hooks run on your machine and receive the exported Markdown path
 - API keys are stored in your Mac's Keychain
 - The app window is hidden from screen sharing by default
-- Transcripts are saved locally to `~/Documents/OpenOats/`
+- Transcripts are saved locally to your configured Obsidian inbox or fallback notes folder
 
 ### Cloud mode: what data leaves your Mac
 

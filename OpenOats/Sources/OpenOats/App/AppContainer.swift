@@ -52,8 +52,7 @@ final class AppContainer {
                     for: .applicationSupportDirectory,
                     in: .userDomainMask
                 ).first!.appendingPathComponent("OpenOats", isDirectory: true),
-                notesDirectory: FileManager.default.homeDirectoryForCurrentUser
-                    .appendingPathComponent("Documents/OpenOats", isDirectory: true)
+                notesDirectory: SettingsStorage.live().defaultNotesDirectory
             )
             let settings = AppSettings()
             let coordinator = AppCoordinator()

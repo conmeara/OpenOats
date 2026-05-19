@@ -134,6 +134,7 @@ final class LiveSessionController {
     private var observedKBFolderPath: String?
     private var observedNotesFolderPath = ""
     private var observedMeetingTranscriptDateFolderFormat: MeetingTranscriptDateFolderFormat?
+    private var observedPostExportHookConfig: PostExportHookConfig?
     private var observedEmbeddingProvider: EmbeddingProvider?
     private var observedVoyageApiKey: String?
     private var observedTranscriptionModel: TranscriptionModel = .parakeetV2
@@ -491,12 +492,14 @@ final class LiveSessionController {
 
         let sessionID = currentSessionID
 
-        // Trigger the active realtime assistant from either speaker
-        switch settings.sidebarMode {
-        case .classicSuggestions:
-            coordinator.suggestionEngine?.onUtterance(last)
-        case .sidecast:
-            coordinator.sidecastEngine?.onUtterance(last)
+        if settings.suggestionPanelEnabled {
+            // Trigger the active realtime assistant from either speaker
+            switch settings.sidebarMode {
+            case .classicSuggestions:
+                coordinator.suggestionEngine?.onUtterance(last)
+            case .sidecast:
+                coordinator.sidecastEngine?.onUtterance(last)
+            }
         }
 
         Task {
@@ -620,6 +623,7 @@ final class LiveSessionController {
                 )
                 coordinator.audioRecorder?.updateDirectory(notesURL)
             }
+            await coordinator.sessionRepository.setPostExportHook(settings.postExportHookConfig)
         }
 
         let templateID = coordinator.selectedTemplate?.id
@@ -1450,6 +1454,14 @@ final class LiveSessionController {
                     )
                 }
                 coordinator.audioRecorder?.updateDirectory(url)
+            }
+        }
+
+        let postExportHookConfig = settings.postExportHookConfig
+        if postExportHookConfig != observedPostExportHookConfig {
+            observedPostExportHookConfig = postExportHookConfig
+            Task {
+                await coordinator.sessionRepository.setPostExportHook(postExportHookConfig)
             }
         }
 

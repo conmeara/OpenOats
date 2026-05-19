@@ -75,8 +75,8 @@ private struct GeneralSettingsTab: View {
     var body: some View {
         ScrollView {
             Form {
-                Section("Meeting Notes") {
-                    Text("Where meeting transcripts are saved as plain text files.")
+                Section("Obsidian Inbox") {
+                    Text("Where meeting transcripts and Markdown notes are exported. Point this at your vault inbox, such as 00 Inbox.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
 
@@ -96,9 +96,9 @@ private struct GeneralSettingsTab: View {
                     HStack(alignment: .center) {
                         Toggle("", isOn: $settings.saveMeetingTranscriptsInDateSubfolders)
                             .labelsHidden()
-                            .accessibilityLabel("Save meeting transcripts into subfolders")
+                            .accessibilityLabel("Save meeting notes into date subfolders")
 
-                        Text("Save meeting transcripts into subfolders.")
+                        Text("Save meeting notes into date subfolders.")
                             .font(.system(size: 12))
                             .fixedSize(horizontal: false, vertical: true)
 
@@ -304,7 +304,7 @@ private struct GeneralSettingsTab: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "Choose where to save meeting transcripts"
+        panel.message = "Choose the Obsidian inbox for meeting Markdown"
 
         if panel.runModal() == .OK, let url = panel.url {
             settings.notesFolderPath = url.path
@@ -1221,6 +1221,36 @@ private struct IntegrationsSettingsTab: View {
                         Text("If set, each request includes an X-OpenOats-Signature header (HMAC-SHA256) for payload verification.")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Local Export Hook") {
+                    Toggle("Run command after Markdown export", isOn: $settings.postExportHookEnabled)
+                        .font(.system(size: 12))
+                    Text("Runs locally after OpenOats writes a Markdown file. The command receives OPENOATS_MARKDOWN_PATH, OPENOATS_SESSION_ID, OPENOATS_EXPORT_DIR, and OPENOATS_HOOK_RUN_ID.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+
+                    if settings.postExportHookEnabled {
+                        TextField(
+                            "Command",
+                            text: $settings.postExportHookCommand,
+                            prompt: Text("codex exec \"summarize $OPENOATS_MARKDOWN_PATH\"")
+                        )
+                        .font(.system(size: 12, design: .monospaced))
+
+                        HStack {
+                            Text("Timeout")
+                                .font(.system(size: 12))
+                            Spacer()
+                            TextField("", value: $settings.postExportHookTimeoutSeconds, format: .number)
+                                .font(.system(size: 12, design: .monospaced))
+                                .frame(width: 56)
+                                .multilineTextAlignment(.trailing)
+                            Text("sec")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
 

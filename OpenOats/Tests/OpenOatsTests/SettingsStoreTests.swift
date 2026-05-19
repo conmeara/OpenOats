@@ -166,6 +166,23 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.suggestionVerbosity, .quiet)
     }
 
+    func testDefaultSuggestionPanelDisabled() {
+        let store = makeStore()
+        XCTAssertFalse(store.suggestionPanelEnabled)
+    }
+
+    func testPostExportHookConfigRequiresEnabledCommand() {
+        let store = makeStore()
+        store.postExportHookCommand = "echo hello"
+        XCTAssertNil(store.postExportHookConfig)
+
+        store.postExportHookEnabled = true
+        XCTAssertEqual(store.postExportHookConfig?.normalizedCommand, "echo hello")
+
+        store.postExportHookCommand = "   "
+        XCTAssertNil(store.postExportHookConfig)
+    }
+
     func testDefaultSidebarMode() {
         let store = makeStore()
         XCTAssertEqual(store.sidebarMode, .classicSuggestions)
