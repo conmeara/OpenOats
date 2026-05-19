@@ -252,7 +252,7 @@ private struct GeneralSettingsTab: View {
                     }
                     .font(.system(size: 12))
 
-                    Text("Re-runs the initial setup wizard. Your current settings will be shown as starting values.")
+                    Text("Reviews the capture-first setup: Obsidian inbox, local transcription, microphone access, and optional local export hook.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }

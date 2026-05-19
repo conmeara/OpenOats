@@ -8,6 +8,7 @@ dist/
 .beads/
 .claude/
 OpenOats/.build/
+OpenOats/.swiftpm/
 data/
 CLAUDE.md
 AGENTS.md
