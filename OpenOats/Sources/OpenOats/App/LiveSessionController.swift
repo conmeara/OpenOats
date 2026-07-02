@@ -788,6 +788,22 @@ final class LiveSessionController {
             )
         }
 
+        // 5d. Export to the vault and kick off the harness if configured
+        if let settings {
+            let exportedURL = VaultExportService.exportIfEnabled(
+                settings: settings,
+                sessionIndex: index,
+                utterances: utterancesSnapshot
+            )
+            if let exportedURL {
+                VaultHarnessRunner.runIfEnabled(
+                    settings: settings,
+                    exportedFileURL: exportedURL,
+                    sessionTitle: index.title
+                )
+            }
+        }
+
         // 6. Handle audio recording
         var retainedBatchAudio = false
         var forcedRecoveryBatch = false

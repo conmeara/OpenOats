@@ -1205,6 +1205,37 @@ private struct IntegrationsSettingsTab: View {
                     }
                 }
 
+                Section("Vault") {
+                    Toggle("Export transcripts to your vault", isOn: $settings.vaultExportEnabled)
+                        .font(.system(size: 12))
+                    Text("Writes each finished meeting as Markdown into your vault's \"00 Inbox\" folder, ready for your agent to file. The vault is a plain notes folder (see the Vault plugin's /vault init).")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+
+                    if settings.vaultExportEnabled {
+                        TextField("Vault folder", text: $settings.vaultPath, prompt: Text("~/Notes"))
+                            .font(.system(size: 12, design: .monospaced))
+                        Text("The root of your notes vault — the folder containing \"00 Inbox\".")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+
+                        Toggle("Run your agent after each meeting", isOn: $settings.vaultHarnessEnabled)
+                            .font(.system(size: 12))
+                        Text("Runs the command below in the vault folder after the transcript is written, then notifies you with the result. The transcript stays safe in 00 Inbox either way.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+
+                        if settings.vaultHarnessEnabled {
+                            TextField("Command", text: $settings.vaultHarnessCommand,
+                                      prompt: Text(AppSettings.defaultVaultHarnessCommand))
+                                .font(.system(size: 12, design: .monospaced))
+                            Text("Claude Code: \(AppSettings.defaultVaultHarnessCommand)  ·  Codex: codex exec \"/vault sweep\". The exported file path is available as $VAULT_EXPORTED_FILE.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
                 Section("Webhook") {
                     Toggle("Send webhook when meeting ends", isOn: $settings.webhookEnabled)
                         .font(.system(size: 12))

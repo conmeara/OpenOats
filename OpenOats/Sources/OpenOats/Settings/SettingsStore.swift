@@ -985,6 +985,54 @@ final class SettingsStore {
         }
     }
 
+    // MARK: - Vault Settings
+
+    static let defaultVaultHarnessCommand = "claude --permission-mode acceptEdits -p \"/vault sweep\""
+
+    @ObservationIgnored nonisolated(unsafe) private var _vaultExportEnabled: Bool
+    var vaultExportEnabled: Bool {
+        get { access(keyPath: \.vaultExportEnabled); return _vaultExportEnabled }
+        set {
+            withMutation(keyPath: \.vaultExportEnabled) {
+                _vaultExportEnabled = newValue
+                defaults.set(newValue, forKey: "vaultExportEnabled")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _vaultPath: String
+    var vaultPath: String {
+        get { access(keyPath: \.vaultPath); return _vaultPath }
+        set {
+            withMutation(keyPath: \.vaultPath) {
+                _vaultPath = newValue
+                defaults.set(newValue, forKey: "vaultPath")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _vaultHarnessEnabled: Bool
+    var vaultHarnessEnabled: Bool {
+        get { access(keyPath: \.vaultHarnessEnabled); return _vaultHarnessEnabled }
+        set {
+            withMutation(keyPath: \.vaultHarnessEnabled) {
+                _vaultHarnessEnabled = newValue
+                defaults.set(newValue, forKey: "vaultHarnessEnabled")
+            }
+        }
+    }
+
+    @ObservationIgnored nonisolated(unsafe) private var _vaultHarnessCommand: String
+    var vaultHarnessCommand: String {
+        get { access(keyPath: \.vaultHarnessCommand); return _vaultHarnessCommand }
+        set {
+            withMutation(keyPath: \.vaultHarnessCommand) {
+                _vaultHarnessCommand = newValue
+                defaults.set(newValue, forKey: "vaultHarnessCommand")
+            }
+        }
+    }
+
     // MARK: - UI Settings
 
     @ObservationIgnored nonisolated(unsafe) private var _showLiveTranscript: Bool
@@ -1434,6 +1482,12 @@ final class SettingsStore {
         self._webhookEnabled = defaults.bool(forKey: "webhookEnabled")
         self._webhookURL = defaults.string(forKey: "webhookURL") ?? ""
         self._webhookSecret = ""
+
+        // Vault Settings
+        self._vaultExportEnabled = defaults.bool(forKey: "vaultExportEnabled")
+        self._vaultPath = defaults.string(forKey: "vaultPath") ?? ""
+        self._vaultHarnessEnabled = defaults.bool(forKey: "vaultHarnessEnabled")
+        self._vaultHarnessCommand = defaults.string(forKey: "vaultHarnessCommand") ?? Self.defaultVaultHarnessCommand
 
         // UI Settings
         if defaults.object(forKey: "showLiveTranscript") == nil {

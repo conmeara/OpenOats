@@ -17,6 +17,7 @@ enum Log {
     static let sessionRepository = Logger(subsystem: subsystem, category: "SessionRepository")
     static let appleNotes = Logger(subsystem: subsystem, category: "AppleNotes")
     static let webhook = Logger(subsystem: subsystem, category: "Webhook")
+    static let vault = Logger(subsystem: subsystem, category: "Vault")
     static let whisperkit = Logger(subsystem: subsystem, category: "WhisperKitManager")
     static let knowledgeBase = Logger(subsystem: subsystem, category: "KnowledgeBase")
     static let suggestionEngine = Logger(subsystem: subsystem, category: "SuggestionEngine")
